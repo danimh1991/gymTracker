@@ -20,6 +20,7 @@ import {
 import { appPath } from "../lib/base-path";
 import { useTraining } from "./useTraining";
 import { Coach } from "./Coach";
+import { ExternalActivityForm } from "./ExternalActivityForm";
 import { Training } from "./Training";
 import { More } from "./More";
 import { Progress } from "./Progress";
@@ -222,16 +223,21 @@ export default function Tracker({ onLock }: { onLock?: () => void }) {
           ) : (
             <>
               {(page === "home" || (page === "train" && !active)) && (
-                <Coach
-                  data={data}
-                  execute={execute}
-                  busy={busy}
-                  generate={generateAdaptive}
-                  onContinue={() => navigate("train")}
-                  onStart={(plan, proposalId) =>
-                    void start(plan, "Sesión adaptativa", false, proposalId)
-                  }
-                />
+                <>
+                  <Coach
+                    data={data}
+                    execute={execute}
+                    busy={busy}
+                    generate={generateAdaptive}
+                    onContinue={() => navigate("train")}
+                    onStart={(plan, proposalId) =>
+                      void start(plan, "Sesión adaptativa", false, proposalId)
+                    }
+                  />
+                  {page === "home" && (
+                    <ExternalActivityForm busy={busy} execute={execute} />
+                  )}
+                </>
               )}{" "}
               {page === "train" && active && (
                 <Training
