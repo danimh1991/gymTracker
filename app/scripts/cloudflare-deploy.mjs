@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -20,6 +20,15 @@ run(process.execPath, ["scripts/run-framework.mjs", "build"], {
   APP_BASE_PATH: "/gymtracker",
   NEXT_PUBLIC_APP_BASE_PATH: "/gymtracker",
 });
+
+const faviconDirectory = fileURLToPath(
+  new URL("../dist/client/gymtracker/", import.meta.url),
+);
+mkdirSync(faviconDirectory, { recursive: true });
+copyFileSync(
+  fileURLToPath(new URL("../public/favicon.svg", import.meta.url)),
+  fileURLToPath(new URL("../dist/client/gymtracker/favicon.svg", import.meta.url)),
+);
 
 const config = JSON.parse(readFileSync(generatedWranglerPath, "utf8"));
 // Reuse the existing Worker that already owns danieta.com/gymtracker*.
