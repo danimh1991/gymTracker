@@ -31,12 +31,14 @@ import {
   YAxis,
 } from "recharts";
 import type {
+  ActivityIntensity,
+  ExternalActivity,
   Snapshot,
   Workout,
   WorkoutExercise,
   WorkoutSet,
 } from "../domain/types";
-import { sportDefinition } from "../domain/sports";
+import { SPORTS, sportDefinition, type SportKey } from "../domain/sports";
 import {
   completedWorkouts,
   stats,
@@ -470,6 +472,8 @@ const intensityLabel = {
   hard: "Intensa",
 } as const;
 
+const sportGroups = [...new Set(SPORTS.map((sport) => sport.group))];
+
 export function History({
   data,
   busy,
@@ -495,14 +499,31 @@ export function History({
     "history-activity-delete",
     "",
   );
+  const activityEditView = useHistoryView<string>(
+    "history-activity-edit",
+    "",
+  );
   const open = detailView.value;
   const editingWorkout = editView.value;
   const [workoutDate, setWorkoutDate] = useState("");
+  const [activitySport, setActivitySport] = useState<SportKey>("padel");
+  const [activityDate, setActivityDate] = useState("");
+  const [activityDuration, setActivityDuration] = useState("");
+  const [activityDistance, setActivityDistance] = useState("");
+  const [activityLaps, setActivityLaps] = useState("");
+  const [activityElevation, setActivityElevation] = useState("");
+  const [activityIntensity, setActivityIntensity] =
+    useState<ActivityIntensity>("moderate");
+  const [activityNotes, setActivityNotes] = useState("");
   const pendingDelete =
     completed.find((workout) => workout.id === deleteView.value) ?? null;
   const pendingActivityDelete =
     data.externalActivities.find(
       (activity) => activity.id === activityDeleteView.value,
+    ) ?? null;
+  const editingActivity =
+    data.externalActivities.find(
+      (activity) => activity.id === activityEditView.value,
     ) ?? null;
   const [year, monthNumber] = month.split("-").map(Number);
   const firstDay = new Date(year, monthNumber - 1, 1);
@@ -518,11 +539,29 @@ export function History({
   const selectedActivities = data.externalActivities.filter(
     (activity) => activity.date === selectedDate,
   );
+  const editingSportDefinition = sportDefinition(activitySport);
+  const editNeedsDistance =
+    "distance" in editingSportDefinition && editingSportDefinition.distance;
+  const editNeedsLaps =
+    "laps" in editingSportDefinition && editingSportDefinition.laps;
+  const editSupportsElevation =
+    "elevation" in editingSportDefinition && editingSportDefinition.elevation;
   const moveMonth = (delta: number) => {
     const next = new Date(year, monthNumber - 1 + delta, 1);
     setMonth(
       `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`,
     );
+  };
+  const openActivityEditor = (activity: ExternalActivity) => {
+    setActivitySport(activity.sport);
+    setActivityDate(activity.date);
+    setActivityDuration(String(activity.durationMinutes));
+    setActivityDistance(activity.distanceKm?.toString() ?? "");
+    setActivityLaps(activity.laps?.toString() ?? "");
+    setActivityElevation(activity.elevationGainM?.toString() ?? "");
+    setActivityIntensity(activity.intensity);
+    setActivityNotes(activity.notes);
+    activityEditView.open(activity.id);
   };
   const importWorkouts = async (file: File | undefined) => {
     if (!file) return;
@@ -657,24 +696,39 @@ export function History({
       {selectedActivities.map((activity) => {
         const sport = sportDefinition(activity.sport);
         return (
-          <article className="external-history-card" key={activity.id}>
+          <article
+            className="history-summary-card sport-history-card"
+            key={activity.id}
+          >
             <span className="sport-emoji" aria-hidden="true">
               {sport.emoji}
             </span>
-            <div className="external-history-main">
+            <div className="history-summary-main external-history-main">
               <div className="section-title">
                 <div>
                   <span className="tag sport-tag">DEPORTE</span>
                   <h2>{sport.name}</h2>
                 </div>
-                <button
-                  className="delete-activity"
-                  aria-label={`Eliminar ${sport.name}`}
-                  disabled={busy}
-                  onClick={() => activityDeleteView.open(activity.id)}
-                >
-                  <Trash2 size={16} />
-                </button>
+                <div className="history-icon-actions">
+                  <button
+                    className="history-icon-action"
+                    aria-label={`Editar ${sport.name}`}
+                    title="Editar actividad"
+                    disabled={busy}
+                    onClick={() => openActivityEditor(activity)}
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    className="history-icon-action danger"
+                    aria-label={`Eliminar ${sport.name}`}
+                    title="Eliminar actividad"
+                    disabled={busy}
+                    onClick={() => activityDeleteView.open(activity.id)}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
               </div>
               <div className="external-metrics">
                 <span>
@@ -714,100 +768,109 @@ export function History({
       {selectedWorkouts.map((w) => {
         const s = stats(data.sets.filter((s) => s.workoutId === w.id));
         return (
-          <section className="history-card" key={w.id}>
-            <div className="history-card-actions">
-              {editingWorkout === w.id ? (
-                <>
-                  <label>
-                    Fecha
-                    <input
-                      type="date"
-                      max={new Date().toLocaleDateString("sv-SE")}
-                      value={workoutDate}
-                      onChange={(event) => setWorkoutDate(event.target.value)}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label="Guardar fecha"
-                    title="Guardar fecha"
-                    disabled={busy || !workoutDate}
-                    onClick={async () => {
-                      const result = await execute({
-                        action: "updateWorkoutDate",
-                        workoutId: w.id,
-                        date: workoutDate,
-                      });
-                      if (result) {
-                        setSelectedDate(workoutDate);
-                        setMonth(workoutDate.slice(0, 7));
-                        editView.close();
-                      }
-                    }}
-                  >
-                    <Save size={17} />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label="Cancelar edición de fecha"
-                    onClick={editView.close}
-                  >
-                    <X size={17} />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="secondary compact"
-                    onClick={() => {
-                      setWorkoutDate(localDateKey(w.startedAt));
-                      editView.open(w.id);
-                    }}
-                  >
-                    <Pencil size={15} /> Cambiar fecha
-                  </button>
-                  <button
-                    type="button"
-                    className="danger-button compact"
-                    disabled={busy}
-                    onClick={() => deleteView.open(w.id)}
-                  >
-                    <Trash2 size={15} /> Eliminar sesión
-                  </button>
-                </>
-              )}
-            </div>
-            <button
-              type="button"
-              className="history-header"
-              onClick={() =>
-                open === w.id ? detailView.close() : detailView.open(w.id)
-              }
-            >
+          <section className="history-card gym-history-card" key={w.id}>
+            <div className="history-summary-row">
               <span className="day-badge">
                 <Dumbbell size={17} />
                 {w.sessionType === "adaptive" ? "IA" : w.isFreeDay ? "LIBRE" : w.dayId}
               </span>
-              <div>
-                <h2>{dateLabel(w.startedAt)}</h2>
-                <p>
-                  {w.sessionType === "adaptive"
-                    ? "Entrenamiento adaptativo"
-                    : w.isFreeDay
-                      ? w.templateName
-                      : data.days.find((d) => d.id === w.dayId)?.title}
-                </p>
+              <div className="history-summary-main">
+                <div className="section-title">
+                  <div>
+                    <span className="tag workout-tag">GIMNASIO</span>
+                    <h2>{dateLabel(w.startedAt)}</h2>
+                    <p className="muted small">
+                      {w.sessionType === "adaptive"
+                        ? "Entrenamiento adaptativo"
+                        : w.isFreeDay
+                          ? w.templateName
+                          : data.days.find((d) => d.id === w.dayId)?.title}
+                    </p>
+                  </div>
+                  <div className="history-icon-actions">
+                    <button
+                      type="button"
+                      className="history-icon-action"
+                      aria-label="Cambiar fecha"
+                      title="Cambiar fecha"
+                      onClick={() => {
+                        setWorkoutDate(localDateKey(w.startedAt));
+                        editView.open(w.id);
+                      }}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="history-icon-action danger"
+                      aria-label="Eliminar sesión"
+                      title="Eliminar sesión"
+                      disabled={busy}
+                      onClick={() => deleteView.open(w.id)}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+                {editingWorkout === w.id && (
+                  <div className="history-inline-editor">
+                    <label>
+                      Fecha
+                      <input
+                        type="date"
+                        max={new Date().toLocaleDateString("sv-SE")}
+                        value={workoutDate}
+                        onChange={(event) => setWorkoutDate(event.target.value)}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Guardar fecha"
+                      title="Guardar fecha"
+                      disabled={busy || !workoutDate}
+                      onClick={async () => {
+                        const result = await execute({
+                          action: "updateWorkoutDate",
+                          workoutId: w.id,
+                          date: workoutDate,
+                        });
+                        if (result) {
+                          setSelectedDate(workoutDate);
+                          setMonth(workoutDate.slice(0, 7));
+                          editView.close();
+                        }
+                      }}
+                    >
+                      <Save size={17} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Cancelar edición de fecha"
+                      onClick={editView.close}
+                    >
+                      <X size={17} />
+                    </button>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="workout-history-toggle"
+                  onClick={() =>
+                    open === w.id ? detailView.close() : detailView.open(w.id)
+                  }
+                >
+                  <span className="external-metrics">
+                    <span><strong>{s.sets}</strong> series</span>
+                    <span><strong>{s.reps}</strong> reps</span>
+                  </span>
+                  <span className="tag">
+                    {open === w.id ? "Cerrar" : "Ver sesión"}
+                  </span>
+                </button>
               </div>
-              <span className="history-meta">
-                {s.sets} series · {s.reps} reps{" "}
-                <span className="tag">
-                  {open === w.id ? "Cerrar" : "Ver sesión"}
-                </span>
-              </span>
-            </button>
+            </div>
             {open === w.id && <WorkoutDetail data={data} workout={w} />}
           </section>
         );
@@ -821,6 +884,183 @@ export function History({
             Selecciona otro día del calendario o registra un deporte desde
             Inicio.
           </p>
+        </div>
+      )}
+      {editingActivity && (
+        <div
+          className="modal-backdrop"
+          onClick={(event) => closeOnBackdrop(event, activityEditView.close)}
+        >
+          <section
+            className="modal activity-edit-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="activity-edit-title"
+          >
+            <div className="modal-heading-row">
+              <div>
+                <p className="eyebrow">EDITAR DEPORTE</p>
+                <h2 id="activity-edit-title">Actualiza la actividad</h2>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Cerrar edición"
+                onClick={activityEditView.close}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form
+              className="external-activity-form history-activity-form"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const result = await execute({
+                  action: "updateExternalActivity",
+                  activityId: editingActivity.id,
+                  activity: {
+                    sport: activitySport,
+                    date: activityDate,
+                    durationMinutes: Number(activityDuration),
+                    distanceKm: editNeedsDistance
+                      ? Number(activityDistance)
+                      : null,
+                    laps: editNeedsLaps ? Number(activityLaps) : null,
+                    elevationGainM:
+                      editSupportsElevation && activityElevation
+                        ? Number(activityElevation)
+                        : null,
+                    intensity: activityIntensity,
+                    notes: activityNotes,
+                  },
+                });
+                if (result) {
+                  setSelectedDate(activityDate);
+                  setMonth(activityDate.slice(0, 7));
+                  activityEditView.close();
+                }
+              }}
+            >
+              <label className="field sport-field">
+                Deporte
+                <select
+                  value={activitySport}
+                  onChange={(event) => {
+                    setActivitySport(event.target.value as SportKey);
+                    setActivityDistance("");
+                    setActivityLaps("");
+                    setActivityElevation("");
+                  }}
+                >
+                  {sportGroups.map((group) => (
+                    <optgroup key={group} label={group}>
+                      {SPORTS.filter((item) => item.group === group).map(
+                        (item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.emoji} {item.name}
+                          </option>
+                        ),
+                      )}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Fecha
+                <input
+                  required
+                  type="date"
+                  max={new Date().toLocaleDateString("sv-SE")}
+                  value={activityDate}
+                  onChange={(event) => setActivityDate(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                Tiempo (min)
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max="1440"
+                  value={activityDuration}
+                  onChange={(event) => setActivityDuration(event.target.value)}
+                />
+              </label>
+              {editNeedsDistance && (
+                <label className="field">
+                  Distancia (km)
+                  <input
+                    required
+                    type="number"
+                    min="0.01"
+                    max="1000"
+                    step="0.01"
+                    value={activityDistance}
+                    onChange={(event) => setActivityDistance(event.target.value)}
+                  />
+                </label>
+              )}
+              {editNeedsLaps && (
+                <label className="field">
+                  Número de largos
+                  <input
+                    required
+                    type="number"
+                    min="1"
+                    max="10000"
+                    value={activityLaps}
+                    onChange={(event) => setActivityLaps(event.target.value)}
+                  />
+                </label>
+              )}
+              {editSupportsElevation && (
+                <label className="field">
+                  Desnivel positivo (m)
+                  <input
+                    type="number"
+                    min="0"
+                    max="20000"
+                    value={activityElevation}
+                    onChange={(event) => setActivityElevation(event.target.value)}
+                  />
+                </label>
+              )}
+              <label className="field">
+                Intensidad
+                <select
+                  value={activityIntensity}
+                  onChange={(event) =>
+                    setActivityIntensity(event.target.value as ActivityIntensity)
+                  }
+                >
+                  <option value="easy">Suave</option>
+                  <option value="moderate">Moderada</option>
+                  <option value="hard">Intensa</option>
+                </select>
+              </label>
+              <label className="field activity-notes">
+                Notas
+                <input
+                  maxLength={2000}
+                  placeholder="Opcional"
+                  value={activityNotes}
+                  onChange={(event) => setActivityNotes(event.target.value)}
+                />
+              </label>
+              <div className="button-row activity-edit-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={activityEditView.close}
+                >
+                  Cancelar
+                </button>
+                <button className="primary" disabled={busy}>
+                  <Save size={16} /> {busy ? "Guardando…" : "Guardar cambios"}
+                </button>
+              </div>
+            </form>
+          </section>
         </div>
       )}
       {pendingActivityDelete && (

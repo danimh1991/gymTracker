@@ -923,6 +923,43 @@ test("los deportes externos validan sus métricas, se aíslan y se pueden borrar
   assert.equal(data.externalActivities[0].distanceKm, 5.25);
   assert.equal(data.externalActivities[0].notes, "Parque");
   assert.equal((await other.snapshot()).externalActivities.length, 0);
+  await repo.execute({
+    action: "updateExternalActivity",
+    activityId: data.externalActivities[0].id,
+    activity: {
+      sport: "cycling",
+      date: "2026-09-29",
+      durationMinutes: 45,
+      distanceKm: 18.5,
+      laps: null,
+      elevationGainM: 240,
+      intensity: "moderate",
+      notes: "Ruta editada",
+    },
+  });
+  data = await repo.snapshot();
+  assert.equal(data.externalActivities[0].sport, "cycling");
+  assert.equal(data.externalActivities[0].date, "2026-09-29");
+  assert.equal(data.externalActivities[0].elevationGainM, 240);
+  assert.equal(data.externalActivities[0].notes, "Ruta editada");
+  await assert.rejects(
+    () =>
+      other.execute({
+        action: "updateExternalActivity",
+        activityId: data.externalActivities[0].id,
+        activity: {
+          sport: "cycling",
+          date: "2026-09-29",
+          durationMinutes: 45,
+          distanceKm: 18.5,
+          laps: null,
+          elevationGainM: 240,
+          intensity: "moderate",
+          notes: "No permitido",
+        },
+      }),
+    /no encontrada/,
+  );
   await assert.rejects(
     () =>
       other.execute({

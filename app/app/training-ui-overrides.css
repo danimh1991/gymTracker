@@ -421,9 +421,9 @@ main { max-width: 1180px; padding: 28px calc(32px + var(--safe-right)) 42px 32px
 .library-item-actions { opacity: 0; transition: opacity .15s ease; }
 .library-item:hover .library-item-actions, .library-item:focus-within .library-item-actions { opacity: 1; }
 .library-list summary { font-weight: 720; }
-.history-card { padding: 18px; border-radius: 15px; box-shadow: none; }
+.history-card { padding: 0; border-radius: 15px; box-shadow: none; }
 .activity-calendar { padding: 18px; border-radius: var(--radius-md); }
-.external-history-card { border-radius: 14px; }
+.history-summary-card { border-radius: 14px; }
 
 /* Progress reads as a dashboard, without oversized isolated cards. */
 .progress-overview { gap: 12px; }

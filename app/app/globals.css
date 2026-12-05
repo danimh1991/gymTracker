@@ -1700,15 +1700,30 @@ textarea {
   margin-top: 4px;
   font-size: 25px;
 }
-.external-history-card {
-  display: flex;
-  gap: 18px;
-  padding: 22px;
+.history-summary-card,
+.gym-history-card {
   margin-bottom: 16px;
   background: #fff;
   border: 1px solid #d7e7ec;
-  border-left: 4px solid #3896b4;
   border-radius: 10px;
+  overflow: hidden;
+}
+.history-summary-card {
+  display: flex;
+  gap: 18px;
+  padding: 22px;
+}
+.sport-history-card {
+  border-left: 4px solid #3896b4;
+}
+.gym-history-card {
+  border-left: 4px solid #84b63e;
+}
+.history-summary-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 22px;
 }
 .sport-emoji {
   width: 48px;
@@ -1720,26 +1735,39 @@ textarea {
   border-radius: 9px;
   font-size: 25px;
 }
-.external-history-main {
+.history-summary-main {
   flex: 1;
   min-width: 0;
 }
-.external-history-main h2 {
+.history-summary-main h2 {
   margin-top: 6px;
 }
 .sport-tag {
   color: #277a91;
   background: #e8f5f8;
 }
-.delete-activity {
+.history-icon-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.history-icon-action {
   width: 38px;
   height: 38px;
   display: grid;
   place-items: center;
-  color: #a45342;
+  color: var(--muted);
   border-radius: 50%;
 }
-.delete-activity:hover {
+.history-icon-action:hover {
+  color: var(--ink);
+  background: #f0f3ec;
+}
+.history-icon-action.danger {
+  color: #a45342;
+}
+.history-icon-action.danger:hover {
   background: #fff0ed;
 }
 .external-metrics {
@@ -1764,6 +1792,65 @@ textarea {
   padding: 4px 8px;
   border-radius: 5px;
   font-weight: 650;
+}
+.workout-tag {
+  color: #657d41;
+  background: #ecf2e2;
+}
+.workout-history-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 7px;
+  text-align: left;
+  border-radius: 8px;
+}
+.workout-history-toggle:hover .tag {
+  color: var(--deep);
+  background: #e4ecd9;
+}
+.workout-history-toggle .external-metrics {
+  margin: 0;
+}
+.history-inline-editor {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  padding: 10px 0 4px;
+}
+.history-inline-editor label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.history-inline-editor input {
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+.activity-edit-modal {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+}
+.modal-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.history-activity-form {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+}
+.history-activity-form .activity-edit-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 .intensity.easy {
   color: #52782d;
@@ -3534,12 +3621,26 @@ textarea {
   .calendar-legend {
     gap: 14px;
   }
-  .external-history-card {
+  .history-summary-card,
+  .history-summary-row {
     padding: 17px 13px;
     gap: 12px;
   }
   .sport-emoji {
     width: 42px;
     height: 42px;
+  }
+  .history-activity-form {
+    grid-template-columns: 1fr;
+  }
+  .history-activity-form .sport-field,
+  .history-activity-form .activity-notes,
+  .history-activity-form .activity-edit-actions {
+    grid-column: auto;
+  }
+  .workout-history-toggle {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
   }
 }

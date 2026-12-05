@@ -299,6 +299,20 @@ export const commandSchema = z.discriminatedUnion("action", [
     }),
   }),
   z.object({
+    action: z.literal("updateExternalActivity"),
+    activityId: z.string().min(1),
+    activity: z.object({
+      sport: z.enum(SPORT_KEYS),
+      date: dateKey,
+      durationMinutes: z.number().int().min(1).max(1440),
+      distanceKm: z.number().finite().positive().max(1000).nullable(),
+      laps: z.number().int().positive().max(10000).nullable(),
+      elevationGainM: z.number().int().min(0).max(20000).nullable(),
+      intensity: z.enum(["easy", "moderate", "hard"]),
+      notes: z.string().max(2000),
+    }),
+  }),
+  z.object({
     action: z.literal("deleteExternalActivity"),
     activityId: z.string().min(1),
   }),

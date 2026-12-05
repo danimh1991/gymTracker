@@ -507,6 +507,36 @@ export class D1TrainingRepository implements TrainingRepository {
       }).run();
       return;
     }
+    if (c.action === "updateExternalActivity") {
+      if (c.activity.date > new Date().toISOString().slice(0, 10))
+        throw new Error("La fecha no puede ser futura.");
+      const sport = sportDefinition(c.activity.sport);
+      if (
+        "distance" in sport &&
+        sport.distance &&
+        c.activity.distanceKm === null
+      )
+        throw new Error("Indica la distancia de este deporte.");
+      if ("laps" in sport && sport.laps && c.activity.laps === null)
+        throw new Error("Indica el número de largos.");
+      const result = await this.query(
+        `UPDATE externalActivities
+         SET sport=?,date=?,durationMinutes=?,distanceKm=?,laps=?,elevationGainM=?,intensity=?,notes=?
+         WHERE id=? AND ownerId=?`,
+        c.activity.sport,
+        c.activity.date,
+        c.activity.durationMinutes,
+        c.activity.distanceKm,
+        c.activity.laps,
+        c.activity.elevationGainM,
+        c.activity.intensity,
+        c.activity.notes,
+        c.activityId,
+        this.ownerId,
+      ).run();
+      if (!result.meta.changes) throw new Error("Actividad no encontrada.");
+      return;
+    }
     if (c.action === "deleteExternalActivity") {
       const result = await this.query(
         "DELETE FROM externalActivities WHERE id=? AND ownerId=?",
