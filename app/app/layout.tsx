@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Gym Tracker · Tu camino a la calistenia",
   description: "Tu rutina, cada serie y tu evolución en calistenia.",
   icons: {
-    icon: appPath("/favicon.svg"),
+    icon: [{ url: appPath("/favicon.svg"), type: "image/svg+xml" }],
     shortcut: appPath("/favicon.svg"),
   },
 };
